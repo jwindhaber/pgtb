@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGTB · Admin and workload</title>
+<style>
+:root{color-scheme:light dark}
+body{max-width:1120px;margin:2.5rem auto;padding:0 1rem;font:15px/1.5 system-ui,sans-serif;background:light-dark(#edf2f6,#080f19);color:light-dark(#19364a,#dce6f0)}
+.review{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.review strong{margin-right:auto}.review a{color:light-dark(#006857,#5ee1c1)}.review small{width:100%}
+#layout{margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div class="review">
+<strong>PGTB / Admin and workload</strong>
+<a href="pgtb-terminal.html">Layout comparison</a>
+<a href="pgtb-workload-console.html">Workload console</a>
+<small>Design study · Fictional observations · All actions are simulated. Select Checks to browse 58 cards. Press / to filter by topic. Dashes mark omitted values.</small>
+</div>
+<div id="pgtb-adminreview" aria-label="PGTB Admin console">
+  <div class="terminalpg">
+    <header>
+      <div class="contextpg"><div>Database <b>shop</b></div><div>Server   <b>shop-rw</b></div><div>Role     <b>primary</b></div><div>Postgres <b>18.7</b></div></div>
+      <div class="keyspg" id="pg-shortcuts"></div>
+      <div class="wordpg" aria-label="PGTB">
+        <pre aria-hidden="true">▛▀▀▜ ▛▀▀▀ ▀▀█▀▀ ▛▀▀▙
+▙▄▄▟ █ ▀▛   █   ▙▄▄▘
+█    █  █   █   █  █
+▀    ▀▀▀▀   ▀   ▀▀▀▘</pre>
+        <div>ADMIN · DEMO</div>
+      </div>
+    </header>
+    <div class="pulsepg"><b>● DEMO</b><span>842 tx/s</span><span>24 active</span><button class="cursor-interaction" data-go="Waits">3 blocked</button><span>WAL 8.4 MiB/s (instance)</span><span>10:00–10:10 UTC</span></div>
+    <nav id="pg-tabs" aria-label="Workload views"></nav>
+    <div id="pg-prompt" hidden><label><b id="pg-symbol">:</b><input aria-label="Command or filter" autocomplete="off" spellcheck="false" id="pg-text"></label><button data-go="back" class="cursor-interaction">Esc</button></div>
+    <div id="pg-work"></div>
+    <footer><div id="pg-crumbs"></div><span id="pg-status" aria-live="polite"></span></footer>
+  </div>
+</div>
+<style>
+#pgtb-adminreview{container-type:inline-size}
+#pgtb-adminreview .terminalpg{
+ --bgpg:light-dark(#f6f9fc,#0e1621);--fgpg:light-dark(#173149,#dce8f6);--quietpg:light-dark(#506880,#99aec8);--rulepg:light-dark(#7694ac,#415c75);
+ --aquapg:light-dark(#006a62,#59e4c4);--bluepg:light-dark(#165699,#87c3ff);--warnpg:light-dark(#964a08,#ffc16a);--tintpg:light-dark(#e2ecf4,#1c2b3c);--cursorpg:light-dark(#c2e6eb,#194458);
+ --txpg:13px;--pady:4px;
+ color:var(--fgpg);background:var(--bgpg);font:var(--txpg)/1.44 "Cascadia Mono",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums;padding:13px 14px 9px;border:1px solid var(--rulepg);text-align:left;
+}
+#pgtb-adminreview *{box-sizing:border-box}
+#pgtb-adminreview :is(button,input,select){border:none;border-radius:0;color:inherit;background:transparent;min-width:0;font:inherit;padding:0;text-align:left}
+#pgtb-adminreview button:hover{text-decoration:underline;text-underline-offset:3px}
+#pgtb-adminreview header{display:grid;grid-template-columns:1fr 2fr 1fr;gap:14px;align-items:center;margin:0 3px 12px}
+#pgtb-adminreview .contextpg{white-space:pre;color:var(--bluepg);line-height:1.55}
+#pgtb-adminreview .contextpg b{color:var(--fgpg)}
+#pgtb-adminreview .keyspg{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px}
+#pgtb-adminreview .keyspg b{display:inline-block;color:var(--warnpg);width:7.8ch}
+#pgtb-adminreview .wordpg{justify-self:end;text-align:right;font-size:11px;color:var(--quietpg);letter-spacing:1px;padding-right:3px}
+#pgtb-adminreview .wordpg pre{padding:0;margin:0 0 7px;font:12px/1 monospace;letter-spacing:0;border:none;background:transparent;color:var(--aquapg);overflow:visible}
+#pgtb-adminreview .pulsepg,#pgtb-adminreview nav,#pgtb-adminreview footer,#pgtb-adminreview #pg-crumbs,#pgtb-adminreview .actpg{display:flex;align-items:center;flex-wrap:wrap}
+#pgtb-adminreview .pulsepg{background:var(--tintpg);justify-content:space-between;padding:6px 10px;gap:5px 14px}
+#pgtb-adminreview .pulsepg b,#pgtb-adminreview nav b,#pgtb-adminreview .actpg button,#pgtb-adminreview #pg-symbol{color:var(--aquapg)}
+#pgtb-adminreview .pulsepg button,#pgtb-adminreview .warnpg{color:var(--warnpg);font-weight:bold}
+#pgtb-adminreview nav{gap:2px;justify-content:space-between;margin:9px 0 2px}
+#pgtb-adminreview nav button{padding:3px 6px}
+#pgtb-adminreview nav button[aria-current=true],#pgtb-adminreview button.pgapply{color:var(--bgpg);background:var(--aquapg);font-weight:bold}
+#pgtb-adminreview nav button[aria-current=true] b{color:inherit}
+#pgtb-adminreview fieldset{min-width:0;margin:0;border:1px solid var(--aquapg);padding:3px 0 7px}
+#pgtb-adminreview legend{font:inherit;margin:auto;font-weight:bold;color:var(--aquapg);padding:0 9px;max-width:96%;overflow-wrap:anywhere}
+#pgtb-adminreview .pgr{width:100%;display:grid;align-items:center;gap:8px;grid-template-columns:1fr 1.15fr 1fr;padding:var(--pady) 12px}
+#pgtb-adminreview .pgr.sqlpg{grid-template-columns:2fr .79fr .83fr .8fr .81fr .9fr .94fr}
+#pgtb-adminreview .pgr>*{text-align:right;overflow-wrap:anywhere}
+#pgtb-adminreview .pgr>:first-child{text-align:left}
+#pgtb-adminreview .pgcols{color:var(--bluepg);border-bottom:1px solid var(--rulepg);font-weight:bold;font-size:12px;margin-bottom:3px;letter-spacing:.3px}
+#pgtb-adminreview .pgcols button[aria-pressed=true]{color:var(--warnpg)}
+#pgtb-adminreview button.pgr:hover{background:var(--tintpg);text-decoration:none}
+#pgtb-adminreview button.pgr[aria-pressed=true]{background:var(--cursorpg);color:var(--fgpg);font-weight:bold}
+#pgtb-adminreview .pgr>span:first-child{color:var(--bluepg)}
+#pgtb-adminreview .pgr[aria-pressed=true]>span:first-child{color:var(--aquapg)}
+#pgtb-adminreview .summarypg{padding:9px 12px 3px;margin-top:5px;border-top:1px solid var(--rulepg);color:var(--quietpg);display:flex;align-items:baseline;gap:5px 14px;flex-wrap:wrap}
+#pgtb-adminreview .summarypg strong{color:var(--fgpg)}
+#pgtb-adminreview .summarypg button{margin-left:auto;color:var(--aquapg)}
+#pgtb-adminreview footer{margin-top:8px;justify-content:space-between;gap:6px;color:var(--quietpg);font-size:12px}
+#pgtb-adminreview #pg-crumbs{gap:7px;overflow-wrap:anywhere}
+#pgtb-adminreview #pg-crumbs button{background:var(--tintpg);padding:2px 6px;color:var(--bluepg)}
+#pgtb-adminreview #pg-prompt:not([hidden]){display:flex;gap:10px;padding:5px 8px;border:1px solid var(--warnpg);margin-top:7px}
+#pgtb-adminreview #pg-prompt label{flex:1;display:flex;gap:8px}
+#pgtb-adminreview #pg-text{flex:1;width:100%}
+#pgtb-adminreview .panelpg{padding:11px 15px;display:grid;gap:9px}
+#pgtb-adminreview .linepg{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}
+#pgtb-adminreview .linepg>span:first-child{color:var(--bluepg)}
+#pgtb-adminreview .linepg select{background:var(--tintpg);padding:4px 8px}
+#pgtb-adminreview .actpg{gap:8px 18px;margin-top:6px}
+#pgtb-adminreview button.pgapply{padding:4px 10px}
+#pgtb-adminreview .insightpg{margin-top:6px;border-top:1px solid var(--rulepg);padding-top:10px;color:var(--quietpg)}
+@container(max-width:780px){
+ #pgtb-adminreview .wordpg{display:none}
+ #pgtb-adminreview header{grid-template-columns:1fr 2fr}
+ #pgtb-adminreview .pgr.sqlpg{grid-template-columns:1.9fr .85fr .8fr .8fr .8fr}
+ #pgtb-adminreview .pgr.sqlpg>:nth-child(n+6){display:none}
+ #pgtb-adminreview nav{justify-content:flex-start;gap:4px}
+}
+@container(max-width:560px){
+ #pgtb-adminreview .terminalpg{padding:8px;font-size:12px}
+ #pgtb-adminreview header{grid-template-columns:1fr;gap:7px}
+ #pgtb-adminreview .contextpg{display:flex;flex-wrap:wrap;gap:2px 14px}
+ #pgtb-adminreview .contextpg div{white-space:normal}
+ #pgtb-adminreview .keyspg{gap:1px 5px}
+ #pgtb-adminreview .keyspg b{width:7ch}
+ #pgtb-adminreview .pgr{padding:6px;gap:5px}
+ #pgtb-adminreview .pgr.sqlpg{grid-template-columns:1.7fr .8fr .72fr}
+ #pgtb-adminreview .pgr.sqlpg>:nth-child(3),#pgtb-adminreview .pgr.sqlpg>:nth-child(5){display:none}
+ #pgtb-adminreview .panelpg{padding:8px}
+ #pgtb-adminreview .linepg{grid-template-columns:1fr 1fr;overflow-wrap:anywhere}
+}
+@media(pointer:coarse){#pgtb-adminreview :is(button,select,input){min-height:44px}}
+#pgtb-adminreview .sectpg{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin:9px 0 5px;padding:4px 7px;background:var(--tintpg)}
+#pgtb-adminreview .sectpg button{color:var(--quietpg);padding:3px 6px}
+#pgtb-adminreview .sectpg button[aria-current=true]{font-weight:bold;color:var(--aquapg);background:var(--bgpg)}
+#pgtb-adminreview .sectpg button[aria-current=true]:before{content:"▸ "}
+#pgtb-adminreview .sublinepg{padding:3px 12px 8px;color:var(--quietpg)}
+#pgtb-adminreview .adgrid{grid-template-columns:1.55fr 1fr 1fr 1fr;padding-block:calc(var(--pady) + 2px)}
+#pgtb-adminreview .adgrid.ckgrid{grid-template-columns:3.3fr .62fr 1.15fr}
+#pgtb-adminreview .adgrid .goodpg,#pgtb-adminreview .pgname{color:var(--aquapg);font-weight:bold}
+#pgtb-adminreview .adgrid .mutedpg{color:var(--warnpg)}
+#pgtb-adminreview .pgname{font-size:1.1em}
+#pgtb-adminreview .captionpg{color:var(--bluepg)}
+#pgtb-adminreview .panelpg{overflow-wrap:anywhere}
+#pgtb-adminreview .sqltextpg{background:var(--tintpg);padding:9px}
+#pgtb-adminreview .notepg{color:var(--aquapg);padding-top:7px}
+@container(max-width:670px){
+ #pgtb-adminreview .adgrid:not(.ckgrid){grid-template-columns:1.55fr 1fr 1fr}
+ #pgtb-adminreview .adgrid:not(.ckgrid)>:nth-child(3){display:none}
+ #pgtb-adminreview .adgrid.ckgrid{grid-template-columns:2fr .65fr 1fr}
+}
+@container(max-width:460px){
+ #pgtb-adminreview .adgrid:not(.ckgrid){grid-template-columns:1.3fr 1fr}
+ #pgtb-adminreview .adgrid:not(.ckgrid)>:nth-child(2){display:none}
+ #pgtb-adminreview .sectpg{gap:4px;padding:4px}
+ #pgtb-adminreview .sectpg button{padding:3px}
+ #pgtb-adminreview .adgrid.ckgrid{grid-template-columns:1.6fr .55fr 1fr}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById("pgtb-adminreview"),get=s=>root.querySelector(s),work=get("#pg-work"),input=get("#pg-text"),promptBox=get("#pg-prompt");
+const sql=[
+["Checkout lookup",120000,3,360,60,2,0,"Frequent lookup · 200 calls/s. Check calls per checkout before testing batching."],
+["Order history",30,2000,60,10,1600,240,"8 MiB of temporary writes per call. Check a representative plan for a spilling sort."],
+["Reserve stock",9000,6,54,9,3,0,"Three inventory writers are queued behind PID 4821. Review the open transaction."],
+["Insert order",5000,9,45,7.5,1,0,"Primary index reads rose from 0.1 to 0.8 per table insert across matched windows."],
+["Cart summary",12000,2,24,4,4,0,"20 calls/s. Compare against completed checkouts."],
+["Price lookup",15000,1,15,2.5,2,0,"25 calls/s. Check price freshness requirements before caching."],
+["Order status",10000,1,10,1.67,1,0,"Review the status polling interval."],
+["Payment insert",2000,4,8,1.33,2,0,"Measure commit latency separately."],
+["Address lookup",3000,2,6,1,1,0,"Review repeated address requests within a single checkout."],
+["Stock count",1000,4,4,.67,7,0,"Verify the required freshness of stock counts."]];
+const views={
+Overview:[["SIGNAL","OBSERVED","OPEN"],[["Execution time","600 s","Queries"],["Blocked sessions","3","Waits"],["Temp written","240 MiB","I/O"],["Largest table","orders","Tables"],["Investigations","4","Findings"]]],
+Queries:[["QUERY ALIAS","CALLS","MEAN ms","EXEC s","SHARE %","READS/CALL","TEMP MiB"],sql],
+Waits:[["BACKEND","STATE","AGE"],[["4821 · blocker","Idle in transaction","42 s"],["6102 · stock","Lock / transactionid","18 s"],["6107 · stock","Lock / transactionid","14 s"],["6114 · stock","Lock / transactionid","9 s"]]],
+"I/O":[["MEASURE","SCOPE","VALUE"],[["Block reads","shop","32 MiB/s"],["Temp writes","shop","240 MiB"],["WAL generated","primary","8.4 MiB/s"],["Checkpoints","primary","2"]]],
+Tables:[["TABLE","INDEXES","TOTAL SIZE"],[["orders","12","18.0 GiB"],["order_items","6","9.4 GiB"],["inventory","3","2.7 GiB"],["customers","4","1.2 GiB"]]],
+Indexes:[["ORDERS · INDEX","USAGE","SIZE"],[["orders_pkey","Primary key","4.1 GiB"],["orders_customer_time","39,000 scans","2.9 GiB"],["orders_status","0 scans here","1.8 GiB"],["Other 9 indexes","Combined","2.0 GiB"]]],
+Space:[["STORAGE","SCOPE","SIZE"],[["Table data","Includes TOAST","17.2 GiB"],["Attached indexes","25 indexes","14.1 GiB"],["Total","4 tables","31.3 GiB"]]],
+Findings:[["INVESTIGATION","EVIDENCE","OPEN"],[["Blocked checkout","3 waiting","Waits"],["Lookup frequency","200 calls/s","Queries"],["Primary key locality","0.8 reads/insert","Indexes"],["Order history spill","240 MiB temp","I/O"]]],
+Resources:[["PRIMARY","LIMIT","MEASURED"],[["CPU","4 cores","2.1 cores"],["Working set","8 GiB","6.2 GiB"],["Throttled periods","—","0.3%"]]]};
+views.Admin=[[],[]];
+const names=Object.keys(views),aliases=["ov","q","w","io","t","ix","sp","f","r","admin"],fmt=v=>typeof v==="number"?v.toLocaleString("en-US"):v;
+const escapeText=t=>String(t).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const btn=(a,t,c="")=>'<button type="button" class="cursor-interaction '+c+'" data-go="'+a+'">'+t+'</button>';
+const line=(a,b)=>'<div class="linepg"><span>'+a+'</span><strong>'+b+'</strong></div>';
+const formLabels=["Activity","Blocker details","Statements","Table / index stats","Size inventory","Statement CPU","GIN pending list"],options=[["1 s","5 s","10 s"],["On wait","Off"],["10 s","30 s","60 s"],["30 s","60 s","Off"],["15 min","Off"],["30 s","60 s","Off"],["On demand","Off"]];
+let view="Admin",sel=null,sort=3,desc=true,filter="",mode="",overlay="",draft=[],trail=[],cfg=["5 s","On wait","30 s","60 s","15 min","Off","Off"],revision=1;
+const entries=[
+ [
+  "B01",
+  "Scattered B-tree writes · UUIDs",
+  "Random leading keys can spread inserts across many leaf pages. As the working set grows, this can raise cache misses and slow writes even without a split.",
+  "Insert latency, index reads, key order and optional WAL evidence",
+  "Compare equal batches with sorted and shuffled keys. Check throughput and read latency before changing key generation."
+ ],
+ [
+  "D01",
+  "Repeated expensive work",
+  "A fast query called thousands of times can consume more execution time than a rare slow report.",
+  "Calls, total execution time and workload share",
+  "Test batching at the same request rate. Check total execution time and response latency."
+ ],
+ [
+  "D02",
+  "Repeated broad scans",
+  "A selective lookup that repeatedly visits most rows can consume shared buffers and CPU.",
+  "Sequential tuples read, scans, estimated rows and a plan",
+  "Compare selective and broad requests. Check rows discarded and blocks read before adding an index."
+ ],
+ [
+  "D03",
+  "Index maintenance overhead",
+  "A large set of indexes adds write work. Even useful indexes may have overlapping workloads.",
+  "Index definitions, size, row changes, HOT updates and read budgets",
+  "Test smaller sets against the same mix. Reject any set that breaks a critical read budget."
+ ],
+ [
+  "D04",
+  "No observed index searches",
+  "Maintaining an index with no observed searches may add avoidable cost. Rare jobs, constraints and replica reads matter.",
+  "Index scans, protection flags and business-cycle coverage",
+  "Verify all read paths and dependencies. A short silent window cannot justify removal."
+ ],
+ [
+  "D05",
+  "Potential duplicate indexes",
+  "Equivalent structures can duplicate storage and write work. A shared column prefix is weak evidence.",
+  "Key order, predicates, included columns, uniqueness and dependencies",
+  "Compare full semantics and measure the fallback plan in staging."
+ ],
+ [
+  "D06",
+  "Persistent invalid index",
+  "An incomplete build can leave an index unusable for queries while still consuming space or maintenance work.",
+  "Validity, readiness, partition attachment and build progress",
+  "Recheck after the build window and inspect migration history before escalating."
+ ],
+ [
+  "P01",
+  "A waiting migration blocks readers",
+  "A queued exclusive lock can stall new readers before the migration acquires it.",
+  "Blocking graph, lock modes and backend start times",
+  "Reproduce three sessions and let the migration request time out. Check whether readers resume."
+ ],
+ [
+  "P02",
+  "Commits wait for a standby",
+  "Remote acknowledgement can dominate commit time even when primary storage is fast.",
+  "IPC / SyncRep waits, standby status and commit policy",
+  "Compare acknowledgement delay against local WAL flush time at constant durability."
+ ],
+ [
+  "P03",
+  "Old snapshots prevent cleanup",
+  "Vacuum may run but be unable to reclaim old row versions while an earlier snapshot is needed.",
+  "Transaction horizons, prepared transactions, slots and dead rows",
+  "Release a held snapshot in a fixture and repeat vacuum. Compare removable tuples."
+ ],
+ [
+  "P04",
+  "Covering index prevents HOT updates",
+  "Changing an included column can force index maintenance even when a new row version fits on the same heap page.",
+  "HOT, new-page and total updates plus indexed columns",
+  "Compare with and without the frequently changed payload. Measure WAL and read cost."
+ ],
+ [
+  "P05",
+  "Foreign key lookup scans child table",
+  "A small parent deletion can search a large child table if its referencing columns lack an efficient access path.",
+  "Foreign key definitions, child indexes, scans and trigger timing",
+  "Test the same parent deletion with a matching child index. Account for cascading writes."
+ ],
+ [
+  "P06",
+  "Checkpoint page-image bursts",
+  "The first change to a page after a checkpoint can increase WAL volume for otherwise identical updates.",
+  "Full-page images, WAL bytes, checkpoint activity and write volume",
+  "Compare the first and second update of the same pages in a controlled lab."
+ ],
+ [
+  "P07",
+  "Conditional UPSERT contention",
+  "Conflicting rows can still be locked when the update condition is false, serializing writers.",
+  "Operation labels, conflicts, lock waits and rows affected",
+  "Compare one shared key with independent keys while holding conflict rate constant."
+ ],
+ [
+  "P08",
+  "Generic plan hurts some tenants",
+  "A reused plan can behave poorly for unusual parameter distributions despite a good overall mean.",
+  "Parameter classes, prepared statement use and representative plans",
+  "Compare generic and custom plans for small and large tenants. Include planning cost."
+ ],
+ [
+  "P09",
+  "Index-only scan visits the heap",
+  "Frequent updates can clear visibility information and force extra heap visits despite a covering index.",
+  "Actual plan heap fetches, buffers and update activity",
+  "Compare the same range before and after a quiet vacuum. Check latency as well as heap fetches."
+ ],
+ [
+  "Q01",
+  "Correlated filters mislead the planner",
+  "Assuming independent predicates can lead to serious row estimate errors and excessive joins.",
+  "Estimated and actual rows, loops and predicate classes",
+  "Compare joint and individual estimates after analysis. Trial multivariate statistics."
+ ],
+ [
+  "Q02",
+  "Ordered search rejects many rows",
+  "An ordered scan may discard thousands of entries before finding a few matching rows.",
+  "Filter losses, sort order, parameter class and limit",
+  "Compare common and rare statuses with the same limit and no offset."
+ ],
+ [
+  "Q03",
+  "Deep pagination slows down",
+  "Large offsets make PostgreSQL process skipped rows even when the page size stays fixed.",
+  "Page depth, rows below Limit and blocks per call",
+  "Compare a deep page with a deterministic seek from the last returned key."
+ ],
+ [
+  "Q04",
+  "Partition pruning misses the target",
+  "A narrow date request can end up scanning partitions outside its intended range.",
+  "Requested range, subplans removed, loops and leaf buffers",
+  "Test equivalent range bounds directly on the partition key. Preserve time zones."
+ ],
+ [
+  "Q05",
+  "Composite index searches too broadly",
+  "A lookup missing a leading key may scan widely or repeatedly reposition in the index.",
+  "Index key order, server version, search counts and buffers",
+  "Vary leading-key cardinality and compare a lookup-key-first alternative."
+ ],
+ [
+  "Q06",
+  "Materialized CTE prevents filtering",
+  "A large shared intermediate result can be produced before each consumer discards most of it.",
+  "Producer rows, CTE filters, loops and temporary blocks",
+  "Compare folding with materialization for a safe read. Include repeated computation."
+ ],
+ [
+  "Q07",
+  "Planning dominates execution",
+  "Frequent planning of generated joins can outweigh their execution time.",
+  "Plans, planning milliseconds and execution milliseconds",
+  "Compare simplified joins and prepared reuse across representative parameter values."
+ ],
+ [
+  "Q08",
+  "Queue workers skip locked jobs",
+  "Workers can search many locked candidates without appearing as blocked sessions.",
+  "Queue backlog, claims, LockRows plan and oldest job age",
+  "Compare a locked leading batch with a released one. Check work per successful claim."
+ ],
+ [
+  "Q09",
+  "Large RETURNING payload",
+  "Returning a whole changed row can spend more time on output conversion and transmission than on the change.",
+  "Reply bytes, client timings and optional serialization test",
+  "Return required fields only and include the cost of follow-up requests."
+ ],
+ [
+  "Q10",
+  "Mixed sort directions force extra work",
+  "A backward scan reverses all key directions. An index can leave a mixed order unsatisfied.",
+  "Ordering, null placement, sort type and disk use",
+  "Trial a matching key order. Compare first-page latency and additional write work."
+ ],
+ [
+  "O01",
+  "Connection churn behind a steady count",
+  "A stable number of sessions can conceal rapid backend replacement and repeated connection setup.",
+  "Session starts, current backends and session end reasons",
+  "Compare persistent and fresh connections at equal offered load."
+ ],
+ [
+  "O02",
+  "Slow result consumer",
+  "PostgreSQL may be waiting to send data while the client or network drains the result.",
+  "ClientWrite samples, response size and drain time",
+  "Compare a fast and throttled reader with identical results."
+ ],
+ [
+  "O03",
+  "Replication slot retains old WAL",
+  "A connected consumer can hold an old restart position and put volume space at risk.",
+  "Slot restart positions, status, safe WAL size and volume space",
+  "Track restart progress over several samples. Never sum overlapping slot distances."
+ ],
+ [
+  "O04",
+  "Standby recovery cancels reads",
+  "A read can conflict with recovery even when the query itself has only run briefly.",
+  "Standby conflict counters, replay progress and client errors",
+  "Compare shorter read transactions under equivalent replay load."
+ ],
+ [
+  "O05",
+  "Repeated archive failures",
+  "Retries can pin WAL files while streaming replication still looks healthy.",
+  "Archiver successes and failures, WAL generation and free space",
+  "Compare retry activity with destination health and actual storage headroom."
+ ],
+ [
+  "O06",
+  "GIN pending-list cleanup spikes",
+  "An insert can inherit the cost of flushing accumulated index changes.",
+  "GIN pending pages, tuple counts and client latency",
+  "Compare matched batches with two pending-list limits and check background cleanup."
+ ],
+ [
+  "O07",
+  "Vacuum repeatedly visits indexes",
+  "One vacuum can perform multiple index cleanup cycles when dead items exceed its working space.",
+  "Vacuum phase, index passes and dead-item capacity",
+  "Compare equally churned fixtures with bounded maintenance memory settings."
+ ],
+ [
+  "O08",
+  "Quiet table nears forced vacuum",
+  "Few dead tuples can mask aging transaction or multitransaction identifiers.",
+  "Relation and TOAST ages, freeze settings and progress",
+  "Replay age changes with and without successful maintenance."
+ ],
+ [
+  "O09",
+  "Partition parent statistics lag",
+  "Child analysis can leave parent estimates stale as the overall distribution changes.",
+  "Attachment history, parent analysis and cross-partition estimates",
+  "Compare a parent-level query before and after refreshing parent statistics."
+ ],
+ [
+  "O10",
+  "Logical replication apply failure",
+  "A conflicting row can prevent later changes from reaching the subscriber.",
+  "Subscriber worker state, error deltas and delivery progress",
+  "Verify a marker transaction arrives after fixture reconciliation."
+ ],
+ [
+  "T01",
+  "Requests wait in a connection pool",
+  "Requests may spend most of their time waiting before any database backend sees them.",
+  "Pool wait, connection hold time and server execution time",
+  "Compare queue delay after reducing non-SQL work while holding a connection."
+ ],
+ [
+  "T02",
+  "Retries amplify transaction work",
+  "A single business request can cause multiple transaction attempts and worsen contention.",
+  "Attempt counts, successful operations, rollback and error classes",
+  "Compare retry policies under controlled conflicts and verify side effects occur once."
+ ],
+ [
+  "T03",
+  "Subtransaction cache overflow",
+  "Nested writes can exceed the backend cache and add transaction lookup work.",
+  "Backend overflow flags, Subtrans waits and SLRU activity",
+  "Compare equivalent writes at different nesting depths with a read-only control."
+ ],
+ [
+  "T04",
+  "Prepared transaction holds locks",
+  "A disconnected client can leave a prepared transaction holding locks without a live backend.",
+  "Zero blocker PID, prepared transaction age and lock identity",
+  "Confirm the coordinator owns the transaction. Only the coordinator can decide its outcome."
+ ],
+ [
+  "T05",
+  "Advisory lock survives rollback",
+  "A pooled session can retain a session-level advisory lock after its transaction ends.",
+  "Advisory locks, backend identity and pool reset behavior",
+  "Compare lock lifetimes in a session-preserving pool. Verify intended coordination."
+ ],
+ [
+  "T06",
+  "Sequence approaches exhaustion",
+  "Conflicts and rollbacks can consume values while the table barely grows.",
+  "Sequence bounds, increment, cache, cycle and recorded value",
+  "Compare allocation movement with accepted inserts. Check for other consumers."
+ ],
+ [
+  "T07",
+  "Notification backlog",
+  "A listener holding an open transaction can delay queue cleanup and put notifying commits at risk.",
+  "Notification queue occupancy, long transactions and listener context",
+  "Compare queue direction before and after a listener completes its transaction in a fixture."
+ ],
+ [
+  "T08",
+  "Tiny transactions dominate a batch",
+  "Many individual commits can increase network and durability overhead.",
+  "Business batch size, commit latency, transaction count and WAL waits",
+  "Test bounded batches. Preserve visibility requirements and measure rollback costs."
+ ],
+ [
+  "C01",
+  "Sort or hash spills",
+  "An operation can spill temporary data even when the database container has available memory.",
+  "Temporary writes, plan nodes, concurrency and operation memory",
+  "Reduce input first. Test a session-local adjustment under representative concurrency."
+ ],
+ [
+  "C02",
+  "Working set under memory pressure",
+  "Repeatedly reloading evicted pages can raise read latency as the active data set grows.",
+  "Buffer reads, refaults, reclaim, storage reads and latency",
+  "Compare warmed workloads with more headroom. Exclude one-pass scans."
+ ],
+ [
+  "C03",
+  "CPU quota pressure",
+  "A saturated quota can limit throughput and increase queue time even on a lightly loaded host.",
+  "Container cores, throttling, request queues and optional statement CPU",
+  "Compare a controlled CPU change with a query optimization at equal traffic."
+ ],
+ [
+  "C04",
+  "Unused capacity across peak periods",
+  "A consistently underused allocation may support a smaller tier if peaks and recovery are covered.",
+  "Representative peaks, resource limits, maintenance and service budgets",
+  "Trial one smaller resource tier under representative load. Stop on any breached budget."
+ ],
+ [
+  "G01",
+  "Buffer and cache assumptions",
+  "Memory allocation and planner estimates can reflect an older deployment.",
+  "Effective settings, target RAM budget and sharing",
+  "Confirm the budget and compare warmed plans and reads before tuning."
+ ],
+ [
+  "G02",
+  "Concurrent memory exposure",
+  "Multiple sorts, hashes and maintenance tasks can compete for RAM.",
+  "Operation limits, hash multiplier, workers, operator scenarios",
+  "Vary active work at fixed slot count. Check spills, peak demand and latency."
+ ],
+ [
+  "G03",
+  "Connection headroom",
+  "Pool maxima across replicas of the application may exceed available server slots.",
+  "Ordinary slots after reserves, declared backend demand",
+  "Check simultaneous demand, pooling mode and other database users."
+ ],
+ [
+  "G04",
+  "Unreachable worker settings",
+  "A request can exceed a lower pool ceiling.",
+  "Parallel, per-Gather, maintenance and autovacuum limits where present",
+  "Distinguish a structural ceiling from measured worker starvation."
+ ],
+ [
+  "G05",
+  "Storage profile assumptions",
+  "Planner costs or concurrency may assume a different device.",
+  "Storage mapping, costs, overrides and known limits",
+  "Check plans and I/O under realistic concurrency before changing costs."
+ ],
+ [
+  "G06",
+  "WAL and checkpoint headroom",
+  "A soft WAL target may leave little margin for bursts or retention.",
+  "WAL settings, retention policy and mapped volume budget",
+  "Check free space, generation, archiving, slots and recovery needs."
+ ],
+ [
+  "S01",
+  "Constraint validation outstanding",
+  "Older rows may still await validation during a staged rollout.",
+  "Constraint type, validation and enforcement where supported",
+  "Check the migration plan. Distinguish unknown historical validity from a proven violation."
+ ],
+ [
+  "S02",
+  "Routine autovacuum disabled",
+  "A table may rely on scheduled manual maintenance.",
+  "Global setting and relation or TOAST options",
+  "Check deliberate exceptions and maintenance history. Wraparound protection differs."
+ ],
+ [
+  "S03",
+  "Published changes lack replica identity",
+  "Published updates or deletes may fail without a usable identity.",
+  "Publication membership, actions, routing and actual identity",
+  "Exclude insert-only cases. Recognize explicit index and FULL identities. Withhold on ambiguous partition mapping."
+ ],
+ [
+  "S04",
+  "Partition index asymmetry",
+  "A new sibling can lack a path present on comparable partitions.",
+  "Mapped key structures, attachment and partition lifecycle",
+  "Verify deliberate hot/cold policies and in-flight changes. Group one gap per family. Route invalid build state to D06."
+ ]
+];
+const appearance={tabs:true,summary:true,spacing:4,size:13};
+let installed=false,tab=0,off=new Set(),cursor=0,card=false,confirmation="",notice="";
+function source(){return views[view][1]}
+function rows(){let out=source().filter(row=>row.slice(0,views[view][0].length).join(" ").toLowerCase().includes(filter.toLowerCase()));if(view==="Queries")out.sort((a,b)=>(desc?-1:1)*(sort?a[sort]-b[sort]:a[0].localeCompare(b[0])));return out}
+function jump(v){confirmation="";card=false;
+ if(v!==view){trail.push({view,sel,filter});if(trail.length>8)trail.shift();view=v;sel=source()[0]}
+ filter=mode=overlay="";
+}
+function pop(){
+ if(mode){mode="";return}
+ if(overlay){overlay="";return}
+ if(filter){filter="";return}
+ if(trail.length){const a=trail.pop();view=a.view;sel=a.sel;filter=a.filter}
+}
+function inspect(){
+ if(!sel)return;
+ if(view==="Overview"||view==="Findings"){jump(sel[2]);return}
+ overlay="Details"
+}
+function table(){
+ const sqlMode=view==="Queries",data=rows(),labels=views[view][0],cl="pgr"+(sqlMode?" sqlpg":"");
+ if(!data.includes(sel))sel=data[0];
+ const head=labels.map((t,k)=>sqlMode?'<button class="cursor-interaction" data-go="sort'+k+'" aria-pressed="'+(k===sort)+'">'+t+(k===sort?(desc?' ↓':' ↑'):'')+'</button>':'<span>'+t+'</span>').join("");
+ const total=sqlMode&&filter?data.reduce((a,r)=>a+r[3],0):600;
+ const cells=data.map(r=>'<button class="cursor-interaction '+cl+'" data-go="row'+source().indexOf(r)+'" aria-pressed="'+(r===sel)+'">'+labels.map((t,k)=>'<span>'+(k===0?(r===sel?'› ':'  '):'')+(sqlMode&&k===4?(100*r[3]/total).toFixed(2):fmt(r[k]))+'</span>').join("")+'</button>').join("");
+ const other=sqlMode&&!filter?'<div class="pgr sqlpg"><span>Other (32)</span><span>—</span><span>—</span><span>14</span><span>2.33</span><span>—</span><span>—</span></div>':'';
+ const title=view+(sqlMode?(filter?' · example rows':' · Top 10 of 42 by execution time'):'')+(!sqlMode||filter?' ('+data.length+(filter?'/'+source().length:'')+')':'')+(filter?' /'+escapeText(filter):'');
+ const summary=sel?'<div class="summarypg"><strong>'+sel[0]+'</strong><span>'+(sqlMode?sel[7]:view==="Waits"?"inventory · blocking chain · 3 clients":view==="Indexes"?"orders · 60% index share":sel[1]+' · '+sel[2])+'</span>'+btn("inspect","Enter ↵")+'</div>':'';
+ return '<fieldset><legend>'+title+'</legend><div class="'+cl+' pgcols">'+head+'</div>'+(cells||'<div class="panelpg">No matches '+btn("back","Esc · clear")+'</div>')+other+(appearance.summary?summary:'')+'</fieldset>'
+}
+function pane(){
+ let t=overlay,content="";
+ if(t==="Details"){
+  t=sel[0];content=views[view][0].slice(1).map((a,j)=>line(a,fmt(sel[j+1]))).join("");
+  if(view==="Queries")content+='<div class="insightpg">'+sel[7]+'</div>';
+  if(view==="Waits")content+=line("Root blocker","4821 · inventory");
+  if(view==="Indexes")content+=line("Scope","orders · 12 indexes")+'<div class="insightpg">No direct split count. Review operator evidence before attributing write cost.</div>';
+  const link=view==="Queries"&&sel===sql[2]?"Waits":view==="Queries"&&sel===sql[3]||view==="Tables"&&sel[0]==="orders"?"Indexes":"Findings";
+  content+='<div class="actpg">'+btn(link,"Open "+link+" →")+btn("back","Esc Back")+'</div>';
+ }else if(t==="Collection"){
+  content=formLabels.map((a,j)=>j===6&&!installed?"":'<label class="linepg"><span>'+a+'</span><select data-slot="'+j+'">'+options[j].map(s=>'<option '+(s===draft[j]?'selected':'')+'>'+s+'</option>').join("")+'</select></label>').join("")+'<div class="insightpg">pg_walinspect · separate operator authorization required</div><div class="actpg">'+btn("apply","Apply to demo","pgapply")+btn("back","Discard")+'</div>'
+ }else{
+  content=line("Move selection","↑ ↓ or k j")+line("Inspect / return","Enter or d / Esc")+line("Filter visible rows","/order + Enter")+line("Sort queries","c calls · m mean · e elapsed")+line("Go to view",":name or :alias + Enter")+'<div class="actpg">'+names.map((a,j)=>btn(a,":"+aliases[j]+" "+a)).join("")+'</div><div class="actpg">'+btn("back","Esc Back")+'</div>'
+ }
+ return '<fieldset><legend>'+t+'</legend><div class="panelpg">'+content+'</div></fieldset>'
+}
+const sections=["PostgreSQL","Collection","Checks"];
+const providers=["pg_stat_activity","pg_blocking_pids","pg_stat_statements","pg_stat_user_*","Size functions","pg_stat_kcache","pgstattuple"];
+function inventory(){
+ const a=j=>cfg[j]==="Off"?"Off":"Active · "+cfg[j];
+ return [
+ ["pg_stat_kcache","Installed","Readable",a(5),"Per-query CPU","This extension is loaded and readable. PGTB can compare measured CPU with execution time.",5],
+ ["pg_stat_statements","Installed","Readable",a(2),"Statement rankings","Execution counters are available. Planning timing is off on the server.",2],
+ ["pg_walinspect","Installed","Operator only","On demand","B-tree split evidence","Use a separately authorized, bounded investigation on one index. Regular collection has no WAL access.",-1],
+ ["pgstattuple",installed?"Installed":"Available",installed?"Readable":"Not installed",installed?cfg[6]:"Unavailable","GIN pending pages","Adds an optional check for GIN cleanup spikes (O06). Inspecting other functions can require full scans.",6],
+ ["plpgsql","Installed","No adapter","—","Language extension","Installed in shop. PGTB has no observation adapter for this extension.",-1],
+ ["pg_stat_activity","Built in","Readable",a(0),"Current sessions","Activity samples support wait and blocker investigations.",0],
+ ["pg_stat_io","Built in","Readable","Active · 30 s","Instance I/O","Includes activity from other databases on this server.",-1],
+ ["track_io_timing","Setting off","Counts only","No timings","I/O duration","Read and write counts remain available. Ask the database owner to review timing overhead.",-1]
+ ];
+}
+function checkState(id){
+ if(off.has(id))return "Disabled";
+ if(id.startsWith("G"))return "Needs profile";
+ if(id.startsWith("S"))return "Catalog review";
+ if(id==="B01")return cfg[3]==="Off"?"Needs counters":"Screening";
+ if(id==="O06")return !installed?"Needs extension":cfg[6]==="Off"?"Source off":"On demand";
+ if(id==="Q07")return "Timing off";
+ if(id==="O04"||id==="O10")return "Other target";
+ if(["D01","D02","D03","D04","D05","D06","P04","P05","P06","O01","O03","O05","O08","O09","T06"].includes(id)){
+  if(id==="D01"&&cfg[2]==="Off")return "Source off";
+  if(["D02","D03","D04","P04"].includes(id)&&cfg[3]==="Off")return "Source off";
+  return "Screening";
+ }
+ if(["P01","P02","P03","O02","O07","T03","T04","T05","T07"].includes(id))return cfg[1]==="Off"&&["P01","T04","T05"].includes(id)?"Source off":"Monitoring";
+ return "Needs evidence"
+}
+function adminRows(){
+ const list=tab===0?inventory():tab===1?formLabels.map((a,j)=>[a,providers[j],cfg[j],j===6&&!installed?"Missing":cfg[j]==="Off"?"Off":j===6?"On demand":"Collecting",j]):entries.map(r=>[r[0]+" · "+r[1],off.has(r[0])?"Off":"On",checkState(r[0]),r]);
+ return list.filter(r=>!filter||r.flat().join(" ").toLowerCase().includes(filter.toLowerCase()))
+}
+function adminCmd(c){
+ const items=adminRows(),r=items[cursor];
+ if(c.startsWith("section")||c==="cycle"){tab=c==="cycle"?(tab+1)%3:Number(c.slice(-1));cursor=0;filter="";card=false;confirmation="";notice=""}
+ else if(c==="back"){
+  if(confirmation)confirmation="";else if(card)card=false;else if(filter){filter="";cursor=0}else if(trail.length)pop();else jump("Queries")
+ }
+ else if(c==="next"||c==="prev"){cursor=Math.max(0,Math.min(items.length-1,8*Math.floor(cursor/8)+(c==="next"?8:-8)));card=false;confirmation=""}
+ else if(c==="up"||c==="down"){if(!confirmation)cursor=Math.max(0,Math.min(items.length-1,cursor+(c==="up"?-1:1)))}
+ else if(c.startsWith("adr")){cursor=Number(c.slice(3));card=true;confirmation="";notice=""}
+ else if(c==="inspect"){if(r)card=true}
+ else if(c==="install")confirmation="install";
+ else if(c==="commitinstall"&&confirmation==="install"){installed=true;confirmation="";card=false;notice="Installed in demo · GIN collection remains off";revision++}
+ else if(c==="toggle"&&tab===2&&r){card=true;confirmation="toggle";notice=""}
+ else if(c==="commitcheck"&&confirmation==="toggle"&&r){
+  const id=r[3][0];if(off.has(id))off.delete(id);else off.add(id);
+  revision++;confirmation="";notice=id+" · "+(off.has(id)?"disabled":"enabled")+" for this run";
+ }
+ else if(c==="dismiss")confirmation="";
+ else if(c==="collector"){const j=tab===1?r?.[4]:tab===0?r?.[6]:3;tab=1;filter="";cursor=j>=0?j:0;card=false;confirmation="";notice=""}
+ else if(c==="gotoext"){tab=0;filter="";cursor=3;card=true;confirmation="";notice=""}
+ else if(c==="b01"){tab=2;filter="";cursor=0;card=true;confirmation="";notice=""}
+ else if(c==="settings"||c==="help"){confirmation="";return false}
+ else return false;
+ return true
+}
+function adminScreen(){
+ const data=adminRows();cursor=Math.min(cursor,Math.max(0,data.length-1));
+ const selected=data[cursor],start=Math.floor(cursor/8)*8;
+ const tabs='<div class="sectpg">'+sections.map((s,k)=>'<button class="cursor-interaction" aria-current="'+(tab===k)+'" data-go="section'+k+'">'+s+(k===2?' ('+entries.length+')':'')+'</button>').join("")+'</div>';
+ const title=["Extension & statistics inventory","Observation sources","Diagnostic catalog"][tab];
+ const caption=[(installed?5:4)+" installed · 2 native views · 1 setting","Requested and effective · current run",(entries.length-off.size)+" enabled · "+off.size+" off"][tab];
+ const form=(x,actions)=>'<div class="panelpg">'+x+'<div class="actpg">'+actions+'</div></div>';
+ const back=btn("back","Esc Back"),settings=btn("settings","F2 Edit collection","pgapply");
+ let body="";
+ if(card&&selected){
+  const r=selected;
+  if(tab===2){
+   const [id,name,why,need,verify]=r[3],isOff=off.has(id),label=isOff?"Enable":"Disable";
+   const desc='<div class="pgname">'+id+' · '+name+'</div>'+line("This run",r[1]+" · "+r[2])+'<div><b class="captionpg">Why it matters</b><div>'+why+'</div></div><div><b class="captionpg">Evidence</b><div>'+need+'</div></div><div><b class="captionpg">How to verify</b><div>'+verify+'</div></div>';
+   const example=id==="B01"?'<div class="insightpg">orders_pkey · illustrative evidence<br>3 → 9 ms per insert · 0.1 → 0.8 index reads per insert<br>Leaf splits unknown · optional WAL inspection requires operator approval. Concurrent readers can also raise reads.</div>':"";
+   const review=confirmation==="toggle"?'<div class="warnpg">'+label+' '+id+' for this run? Existing observations and previous findings stay available.</div>':"";
+   body=form(desc+example+review,confirmation==="toggle"?btn("commitcheck",label+" for run","pgapply")+btn("dismiss","Cancel"):btn("toggle",label+" check…","pgapply")+(id==="O06"&&!installed?btn("gotoext","Review pgstattuple"):btn("section1","View sources"))+back)
+  }else if(tab===0){
+   if(confirmation==="install"){
+    body=form('<div class="pgname">Review installation · simulation</div>'+line("Database","shop · shop-rw · primary")+line("Package","pgstattuple · 1.5")+line("Schema","pgtb_ext · protected")+line("Owner","setup_admin · separate session")+line("Server restart","None in this example")+'<div class="sqltextpg">CREATE EXTENSION pgstattuple WITH SCHEMA pgtb_ext VERSION &#39;1.5&#39;;</div><div class="hintpg">Only the demo inventory changes. Observation stays off.</div>',btn("commitinstall","Confirm demo install","pgapply")+btn("dismiss","Cancel"))
+   }else{
+    body=form('<div class="pgname">'+r[0]+' · '+r[4]+'</div>'+line("PostgreSQL",r[1])+line("Observer",r[2])+line("PGTB",r[3])+'<div class="insightpg">'+r[5]+'</div>',(r[6]===6&&!installed?btn("install","Review installation…","pgapply"):r[6]>=0?btn("collector","Configure collection →","pgapply"):r[0]==="pg_walinspect"?btn("b01","B01 · UUID write locality →","pgapply"):"")+back)
+   }
+  }else body=form('<div class="pgname">'+r[0]+'</div>'+line("Provider",r[1])+line("Requested",r[2])+line("Effective",r[3])+'<div class="insightpg">Collection changes only affect future observations. Disabled checks keep their individual preferences.</div>',(r[4]===6&&!installed?btn("gotoext","Review pgstattuple","pgapply"):settings)+back)
+ }else{
+  const columns=[["SOURCE","POSTGRESQL","OBSERVER","PGTB USE"],["OBSERVATION","PROVIDER","REQUESTED","EFFECTIVE"],["CHECK","SWITCH","EVALUATION"]][tab];
+  const cls="pgr adgrid"+(tab===2?" ckgrid":"");
+  const heading='<div class="'+cls+' pgcols">'+columns.map(x=>'<span>'+x+'</span>').join("")+'</div>';
+  const list=data.slice(start,start+8).map((r,n)=>'<button class="'+cls+' cursor-interaction" data-go="adr'+(start+n)+'" aria-pressed="'+(start+n===cursor)+'">'+r.slice(0,columns.length).map((v,k)=>'<span class="'+(k===columns.length-1?(v.startsWith("Active")||["Collecting","Monitoring","Screening"].includes(v)?"goodpg":"mutedpg"):"")+'">'+(k===0?(start+n===cursor?"› ":"  "):"")+v+'</span>').join("")+'</button>').join("");
+  const summary=tab===0?btn("gotoext",installed?"pgstattuple installed":"Review install · pgstattuple")+btn("b01","B01 UUID check →"):tab===1?settings+btn("section0","PostgreSQL →"):btn("b01","UUID write locality →")+(start>0?btn("prev","‹ Prev"):"")+(data.length>start+8?btn("next","Next ›"):"");
+  body=heading+(list||'<div class="panelpg">No matches. '+back+'</div>')+'<div class="summarypg"><strong>'+(data.length?(start+1)+"–"+Math.min(start+8,data.length)+" of "+data.length:"0 results")+'</strong>'+summary+'</div>';
+ }
+ return tabs+'<fieldset><legend>'+title+(filter?" /"+escapeText(filter):"")+'</legend><div class="sublinepg">'+caption+'</div>'+body+'</fieldset>'+(notice?'<div role="status" class="notepg">'+notice+'</div>':"")
+}
+function render(){
+ const commands=view==="Admin"&&!overlay?[["↑↓","Select","down"],["/","Filter","filter"],["enter","Inspect","inspect"],[":","Go to","jump"],["esc","Back","back"],["?","Help","help"],["]","Section","cycle"],["F2","Collection","settings"]]:overlay?[["Esc","Back","back"],["?","Help","help"],["F2","Collection","settings"],[":","Go to","jump"]]:[["↑↓","Select","down"],["/","Filter","filter"],["enter","Inspect","inspect"],[":","Go to","jump"],["esc","Back","back"],["?","Help","help"],[view==="Queries"?"m":"8",view==="Queries"?"By mean":"Findings",view==="Queries"?"sort2":"Findings"],["F2","Collection","settings"]];
+ get("#pg-shortcuts").innerHTML=commands.map(([k,a,c])=>btn(c,"<b>&lt;"+k+"&gt;</b>"+a)).join("");
+ get("#pg-tabs").innerHTML=appearance.tabs?names.map((a,j)=>'<button type="button" class="cursor-interaction" data-go="'+a+'" aria-current="'+(view===a)+'"><b>'+((j+1)%10)+'</b> '+a+'</button>').join(""):"";
+ get("#pg-prompt").hidden=!mode;
+ if(mode){get("#pg-symbol").textContent=mode;input.placeholder=mode===":"?"queries, waits, indexes, findings…":"Filter "+view.toLowerCase()}
+ work.innerHTML=overlay?pane():view==="Admin"?adminScreen():table();
+ get("#pg-crumbs").innerHTML='shop '+(trail.length?' › '+btn("history",trail[trail.length-1].view):'')+' › '+btn("view",view)+(view==="Admin"?" › "+sections[tab]:"")+(overlay?" › "+overlay:"");
+ get("#pg-status").textContent="SQL "+cfg[2]+" · activity "+cfg[0]+" · rev "+revision;
+}
+function go(c){
+ if(mode&&c==="back"){mode="";render();get("#pg-shortcuts button").focus({preventScroll:true});return} if(mode)mode="";
+ if(view==="Admin"&&!overlay&&adminCmd(c)){}
+ else if(names.includes(c))jump(c);
+ else if(c==="history"&&trail.length){overlay=mode=filter="";pop()}
+ else if(c==="view")overlay=mode=filter="";
+ else if(c==="back")pop();
+ else if(c==="help")overlay=overlay==="Help"?"":"Help";
+ else if(c==="settings"){overlay=overlay==="Collection"?"":"Collection";draft=cfg.slice()}
+ else if(c==="apply"){if(draft.some((x,j)=>x!==cfg[j]))revision++;cfg=draft.slice();overlay="";notice="Collection settings updated in demo"}
+ else if(c==="inspect")inspect();
+ else if(c==="jump"||c==="filter"){mode=c==="jump"?":":"/";input.value=mode==="/"?filter:"";render();input.focus();input.select();return}
+ else if(c.startsWith("sort")){let k=Number(c.slice(4));desc=k===sort?!desc:k!==0;sort=k}
+ else if(c.startsWith("row")){sel=source()[Number(c.slice(3))];inspect()}
+ else if(c==="up"||c==="down"){const data=rows();sel=data[Math.max(0,Math.min(data.length-1,data.indexOf(sel)+(c==="up"?-1:1)))]}
+ render();
+ const target=overlay?work.querySelector("select,button"):view==="Admin"?work.querySelector(confirmation?"[data-go=dismiss]":"button[aria-pressed=true],button.pgapply")||work.querySelector("button"):work.querySelector("button.pgr[aria-pressed=true]")||get("#pg-shortcuts button");target?.focus({preventScroll:true})
+}
+root.addEventListener("click",ev=>{const b=ev.target.closest("[data-go]");if(b)go(b.dataset.go)});
+root.addEventListener("change",ev=>{if(ev.target.matches("select"))draft[Number(ev.target.dataset.slot)]=ev.target.value});
+root.addEventListener("keydown",ev=>{
+ if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+ const k=ev.key;
+ if(k==="Escape"){ev.preventDefault();go("back");return}
+ if(ev.target===input){
+  if(k!=="Enter")return;ev.preventDefault();const text=input.value.trim();
+  if(mode==="/"){filter=text;mode="";if(view==="Admin"){cursor=0;card=false;confirmation=""}go("refresh")}
+  else{const name=text.toLowerCase().replace(/^:/,"");const dest=names.find((a,j)=>a.toLowerCase()===name||aliases[j]===name);const check=entries.findIndex(r=>name==="admin checks "+r[0].toLowerCase());if(check>=0){jump("Admin");tab=2;cursor=check;card=true;go("refresh")}else if(dest)go(dest);else get("#pg-status").textContent="Unknown view · ? help"}
+  return
+ }
+ if(ev.target.matches("select"))return;
+ let c=({"?":"help","F2":"settings",":":"jump"})[k];
+ if(!overlay)c=c||({"ArrowDown":"down","ArrowUp":"up","j":"down","k":"up","d":"inspect","/":"filter"})[k]||(/^[0-9]$/.test(k)?names[(Number(k)+9)%10]:"");
+ if(!overlay&&view==="Admin"&&k==="]")c="cycle";
+ if(!overlay&&view==="Admin"&&k===" "&&tab===2&&ev.target.matches(".pgr"))c="toggle";
+ if(!overlay&&view==="Queries")c=c||({c:"sort1",m:"sort2",e:"sort3"})[k];
+ if(c){ev.preventDefault();go(c)}
+});
+render();
+
+
+})();
+</script>
+</body>
+</html>

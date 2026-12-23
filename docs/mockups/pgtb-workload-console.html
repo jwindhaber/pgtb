@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGTB · Workload console</title>
+<style>
+:root{color-scheme:light dark}
+body{max-width:1120px;margin:2.5rem auto;padding:0 1rem;font:15px/1.5 system-ui,sans-serif;background:light-dark(#edf2f6,#080f19);color:light-dark(#19364a,#dce6f0)}
+.review{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.review strong{margin-right:auto}.review a{color:light-dark(#006857,#5ee1c1)}.review small{width:100%}
+#layout{margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div class="review">
+<strong>PGTB / Workload console</strong>
+<a href="pgtb-terminal.html">Layout comparison</a>
+<a href="pgtb-admin.html">Admin and workload</a>
+<small>Design study · Fictional observations · All actions are simulated. Earlier sketch before Admin. Select a query or try F2. Dashes mark omitted values.</small>
+</div>
+<div id="pgtb-workbench" aria-label="PGTB workload console">
+  <div class="terminalpg">
+    <header>
+      <div class="contextpg"><div>Database <b>shop</b></div><div>Server   <b>shop-rw</b></div><div>Role     <b>primary</b></div><div>Postgres <b>18.7</b></div></div>
+      <div class="keyspg" id="pg-shortcuts"></div>
+      <div class="wordpg" aria-label="PGTB">
+        <pre aria-hidden="true">▛▀▀▜ ▛▀▀▀ ▀▀█▀▀ ▛▀▀▙
+▙▄▄▟ █ ▀▛   █   ▙▄▄▘
+█    █  █   █   █  █
+▀    ▀▀▀▀   ▀   ▀▀▀▘</pre>
+        <div>WORKLOAD · DEMO</div>
+      </div>
+    </header>
+    <div class="pulsepg"><b>● DEMO</b><span>842 tx/s</span><span>24 active</span><button class="cursor-interaction" data-go="Waits">3 blocked</button><span>WAL 8.4 MiB/s (instance)</span><span>10:00–10:10 UTC</span></div>
+    <nav id="pg-tabs" aria-label="Workload views"></nav>
+    <div id="pg-prompt" hidden><label><b id="pg-symbol">:</b><input aria-label="Command or filter" autocomplete="off" spellcheck="false" id="pg-text"></label><button data-go="back" class="cursor-interaction">Esc</button></div>
+    <div id="pg-work"></div>
+    <footer><div id="pg-crumbs"></div><span id="pg-status" aria-live="polite"></span></footer>
+  </div>
+</div>
+<style>
+#pgtb-workbench{container-type:inline-size}
+#pgtb-workbench .terminalpg{
+ --bgpg:light-dark(#f6f9fc,#0e1621);--fgpg:light-dark(#173149,#dce8f6);--quietpg:light-dark(#506880,#99aec8);--rulepg:light-dark(#7694ac,#415c75);
+ --aquapg:light-dark(#006a62,#59e4c4);--bluepg:light-dark(#165699,#87c3ff);--warnpg:light-dark(#964a08,#ffc16a);--tintpg:light-dark(#e2ecf4,#1c2b3c);--cursorpg:light-dark(#c2e6eb,#194458);
+ --txpg:13px;--pady:4px;
+ color:var(--fgpg);background:var(--bgpg);font:var(--txpg)/1.44 "Cascadia Mono",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums;padding:13px 14px 9px;border:1px solid var(--rulepg);text-align:left;
+}
+#pgtb-workbench *{box-sizing:border-box}
+#pgtb-workbench :is(button,input,select){border:none;border-radius:0;color:inherit;background:transparent;min-width:0;font:inherit;padding:0;text-align:left}
+#pgtb-workbench button:hover{text-decoration:underline;text-underline-offset:3px}
+#pgtb-workbench header{display:grid;grid-template-columns:1fr 2fr 1fr;gap:14px;align-items:center;margin:0 3px 12px}
+#pgtb-workbench .contextpg{white-space:pre;color:var(--bluepg);line-height:1.55}
+#pgtb-workbench .contextpg b{color:var(--fgpg)}
+#pgtb-workbench .keyspg{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px}
+#pgtb-workbench .keyspg b{display:inline-block;color:var(--warnpg);width:7.8ch}
+#pgtb-workbench .wordpg{justify-self:end;text-align:right;font-size:11px;color:var(--quietpg);letter-spacing:1px;padding-right:3px}
+#pgtb-workbench .wordpg pre{padding:0;margin:0 0 7px;font:12px/1 monospace;letter-spacing:0;border:none;background:transparent;color:var(--aquapg);overflow:visible}
+#pgtb-workbench .pulsepg,#pgtb-workbench nav,#pgtb-workbench footer,#pgtb-workbench #pg-crumbs,#pgtb-workbench .actpg{display:flex;align-items:center;flex-wrap:wrap}
+#pgtb-workbench .pulsepg{background:var(--tintpg);justify-content:space-between;padding:6px 10px;gap:5px 14px}
+#pgtb-workbench .pulsepg b,#pgtb-workbench nav b,#pgtb-workbench .actpg button,#pgtb-workbench #pg-symbol{color:var(--aquapg)}
+#pgtb-workbench .pulsepg button,#pgtb-workbench .warnpg{color:var(--warnpg);font-weight:bold}
+#pgtb-workbench nav{gap:2px;justify-content:space-between;margin:9px 0 2px}
+#pgtb-workbench nav button{padding:3px 6px}
+#pgtb-workbench nav button[aria-current=true],#pgtb-workbench button.pgapply{color:var(--bgpg);background:var(--aquapg);font-weight:bold}
+#pgtb-workbench nav button[aria-current=true] b{color:inherit}
+#pgtb-workbench fieldset{min-width:0;margin:0;border:1px solid var(--aquapg);padding:3px 0 7px}
+#pgtb-workbench legend{font:inherit;margin:auto;font-weight:bold;color:var(--aquapg);padding:0 9px;max-width:96%;overflow-wrap:anywhere}
+#pgtb-workbench .pgr{width:100%;display:grid;align-items:center;gap:8px;grid-template-columns:1fr 1.15fr 1fr;padding:var(--pady) 12px}
+#pgtb-workbench .pgr.sqlpg{grid-template-columns:2fr .79fr .83fr .8fr .81fr .9fr .94fr}
+#pgtb-workbench .pgr>*{text-align:right;overflow-wrap:anywhere}
+#pgtb-workbench .pgr>:first-child{text-align:left}
+#pgtb-workbench .pgcols{color:var(--bluepg);border-bottom:1px solid var(--rulepg);font-weight:bold;font-size:12px;margin-bottom:3px;letter-spacing:.3px}
+#pgtb-workbench .pgcols button[aria-pressed=true]{color:var(--warnpg)}
+#pgtb-workbench button.pgr:hover{background:var(--tintpg);text-decoration:none}
+#pgtb-workbench button.pgr[aria-pressed=true]{background:var(--cursorpg);color:var(--fgpg);font-weight:bold}
+#pgtb-workbench .pgr>span:first-child{color:var(--bluepg)}
+#pgtb-workbench .pgr[aria-pressed=true]>span:first-child{color:var(--aquapg)}
+#pgtb-workbench .summarypg{padding:9px 12px 3px;margin-top:5px;border-top:1px solid var(--rulepg);color:var(--quietpg);display:flex;align-items:baseline;gap:5px 14px;flex-wrap:wrap}
+#pgtb-workbench .summarypg strong{color:var(--fgpg)}
+#pgtb-workbench .summarypg button{margin-left:auto;color:var(--aquapg)}
+#pgtb-workbench footer{margin-top:8px;justify-content:space-between;gap:6px;color:var(--quietpg);font-size:12px}
+#pgtb-workbench #pg-crumbs{gap:7px;overflow-wrap:anywhere}
+#pgtb-workbench #pg-crumbs button{background:var(--tintpg);padding:2px 6px;color:var(--bluepg)}
+#pgtb-workbench #pg-prompt:not([hidden]){display:flex;gap:10px;padding:5px 8px;border:1px solid var(--warnpg);margin-top:7px}
+#pgtb-workbench #pg-prompt label{flex:1;display:flex;gap:8px}
+#pgtb-workbench #pg-text{flex:1;width:100%}
+#pgtb-workbench .panelpg{padding:11px 15px;display:grid;gap:9px}
+#pgtb-workbench .linepg{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}
+#pgtb-workbench .linepg>span:first-child{color:var(--bluepg)}
+#pgtb-workbench .linepg select{background:var(--tintpg);padding:4px 8px}
+#pgtb-workbench .actpg{gap:8px 18px;margin-top:6px}
+#pgtb-workbench button.pgapply{padding:4px 10px}
+#pgtb-workbench .insightpg{margin-top:6px;border-top:1px solid var(--rulepg);padding-top:10px;color:var(--quietpg)}
+@container(max-width:780px){
+ #pgtb-workbench .wordpg{display:none}
+ #pgtb-workbench header{grid-template-columns:1fr 2fr}
+ #pgtb-workbench .pgr.sqlpg{grid-template-columns:1.9fr .85fr .8fr .8fr .8fr}
+ #pgtb-workbench .pgr.sqlpg>:nth-child(n+6){display:none}
+ #pgtb-workbench nav{justify-content:flex-start;gap:4px}
+}
+@container(max-width:560px){
+ #pgtb-workbench .terminalpg{padding:8px;font-size:12px}
+ #pgtb-workbench header{grid-template-columns:1fr;gap:7px}
+ #pgtb-workbench .contextpg{display:flex;flex-wrap:wrap;gap:2px 14px}
+ #pgtb-workbench .contextpg div{white-space:normal}
+ #pgtb-workbench .keyspg{gap:1px 5px}
+ #pgtb-workbench .keyspg b{width:7ch}
+ #pgtb-workbench .pgr{padding:6px;gap:5px}
+ #pgtb-workbench .pgr.sqlpg{grid-template-columns:1.7fr .8fr .72fr}
+ #pgtb-workbench .pgr.sqlpg>:nth-child(3),#pgtb-workbench .pgr.sqlpg>:nth-child(5){display:none}
+ #pgtb-workbench .panelpg{padding:8px}
+ #pgtb-workbench .linepg{grid-template-columns:1fr 1fr;overflow-wrap:anywhere}
+}
+@media(pointer:coarse){#pgtb-workbench :is(button,select,input){min-height:44px}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById("pgtb-workbench"),get=s=>root.querySelector(s),work=get("#pg-work"),input=get("#pg-text"),promptBox=get("#pg-prompt");
+const sql=[
+["Checkout lookup",120000,3,360,60,2,0,"Frequent lookup · 200 calls/s. Check calls per checkout before testing batching."],
+["Order history",30,2000,60,10,1600,240,"8 MiB of temporary writes per call. Check a representative plan for a spilling sort."],
+["Reserve stock",9000,6,54,9,3,0,"Three inventory writers are queued behind PID 4821. Review the open transaction."],
+["Insert order",5000,9,45,7.5,1,0,"Primary index reads rose from 0.1 to 0.8 per table insert across matched windows."],
+["Cart summary",12000,2,24,4,4,0,"20 calls/s. Compare against completed checkouts."],
+["Price lookup",15000,1,15,2.5,2,0,"25 calls/s. Check price freshness requirements before caching."],
+["Order status",10000,1,10,1.67,1,0,"Review the status polling interval."],
+["Payment insert",2000,4,8,1.33,2,0,"Measure commit latency separately."],
+["Address lookup",3000,2,6,1,1,0,"Review repeated address requests within a single checkout."],
+["Stock count",1000,4,4,.67,7,0,"Verify the required freshness of stock counts."]];
+const views={
+Overview:[["SIGNAL","OBSERVED","OPEN"],[["Execution time","600 s","Queries"],["Blocked sessions","3","Waits"],["Temp written","240 MiB","I/O"],["Largest table","orders","Tables"],["Investigations","4","Findings"]]],
+Queries:[["QUERY ALIAS","CALLS","MEAN ms","EXEC s","SHARE %","READS/CALL","TEMP MiB"],sql],
+Waits:[["BACKEND","STATE","AGE"],[["4821 · blocker","Idle in transaction","42 s"],["6102 · stock","Lock / transactionid","18 s"],["6107 · stock","Lock / transactionid","14 s"],["6114 · stock","Lock / transactionid","9 s"]]],
+"I/O":[["MEASURE","SCOPE","VALUE"],[["Block reads","shop","32 MiB/s"],["Temp writes","shop","240 MiB"],["WAL generated","primary","8.4 MiB/s"],["Checkpoints","primary","2"]]],
+Tables:[["TABLE","INDEXES","TOTAL SIZE"],[["orders","12","18.0 GiB"],["order_items","6","9.4 GiB"],["inventory","3","2.7 GiB"],["customers","4","1.2 GiB"]]],
+Indexes:[["ORDERS · INDEX","USAGE","SIZE"],[["orders_pkey","Primary key","4.1 GiB"],["orders_customer_time","39,000 scans","2.9 GiB"],["orders_status","0 scans here","1.8 GiB"],["Other 9 indexes","Combined","2.0 GiB"]]],
+Space:[["STORAGE","SCOPE","SIZE"],[["Table data","Includes TOAST","17.2 GiB"],["Attached indexes","25 indexes","14.1 GiB"],["Total","4 tables","31.3 GiB"]]],
+Findings:[["INVESTIGATION","EVIDENCE","OPEN"],[["Blocked checkout","3 waiting","Waits"],["Lookup frequency","200 calls/s","Queries"],["Primary key locality","0.8 reads/insert","Indexes"],["Order history spill","240 MiB temp","I/O"]]],
+Resources:[["PRIMARY","LIMIT","MEASURED"],[["CPU","4 cores","2.1 cores"],["Working set","8 GiB","6.2 GiB"],["Throttled periods","—","0.3%"]]]};
+const names=Object.keys(views),aliases=["ov","q","w","io","t","ix","sp","f","r"],fmt=v=>typeof v==="number"?v.toLocaleString("en-US"):v;
+const escapeText=t=>String(t).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const btn=(a,t,c="")=>'<button type="button" class="cursor-interaction '+c+'" data-go="'+a+'">'+t+'</button>';
+const line=(a,b)=>'<div class="linepg"><span>'+a+'</span><strong>'+b+'</strong></div>';
+const formLabels=["Activity","Blocker details","Statements","Table / index stats","Size inventory"],options=[["1 s","5 s","10 s"],["On wait","Off"],["10 s","30 s","60 s"],["30 s","60 s","Off"],["15 min","Off"]];
+let view="Queries",sel=sql[0],sort=3,desc=true,filter="",mode="",overlay="",draft=[],trail=[],cfg=["5 s","On wait","30 s","60 s","15 min"],revision=1;
+const appearance={tabs:true,summary:true,spacing:4,size:13};
+function source(){return views[view][1]}
+function rows(){let out=source().filter(row=>row.slice(0,views[view][0].length).join(" ").toLowerCase().includes(filter.toLowerCase()));if(view==="Queries")out.sort((a,b)=>(desc?-1:1)*(sort?a[sort]-b[sort]:a[0].localeCompare(b[0])));return out}
+function jump(v){
+ if(v!==view){trail.push({view,sel,filter});if(trail.length>8)trail.shift();view=v;sel=source()[0]}
+ filter=mode=overlay="";
+}
+function pop(){
+ if(mode){mode="";return}
+ if(overlay){overlay="";return}
+ if(filter){filter="";return}
+ if(trail.length){const a=trail.pop();view=a.view;sel=a.sel;filter=a.filter}
+}
+function inspect(){
+ if(!sel)return;
+ if(view==="Overview"||view==="Findings"){jump(sel[2]);return}
+ overlay="Details"
+}
+function table(){
+ const sqlMode=view==="Queries",data=rows(),labels=views[view][0],cl="pgr"+(sqlMode?" sqlpg":"");
+ if(!data.includes(sel))sel=data[0];
+ const head=labels.map((t,k)=>sqlMode?'<button class="cursor-interaction" data-go="sort'+k+'" aria-pressed="'+(k===sort)+'">'+t+(k===sort?(desc?' ↓':' ↑'):'')+'</button>':'<span>'+t+'</span>').join("");
+ const total=sqlMode&&filter?data.reduce((a,r)=>a+r[3],0):600;
+ const cells=data.map(r=>'<button class="cursor-interaction '+cl+'" data-go="row'+source().indexOf(r)+'" aria-pressed="'+(r===sel)+'">'+labels.map((t,k)=>'<span>'+(k===0?(r===sel?'› ':'  '):'')+(sqlMode&&k===4?(100*r[3]/total).toFixed(2):fmt(r[k]))+'</span>').join("")+'</button>').join("");
+ const other=sqlMode&&!filter?'<div class="pgr sqlpg"><span>Other (32)</span><span>—</span><span>—</span><span>14</span><span>2.33</span><span>—</span><span>—</span></div>':'';
+ const title=view+(sqlMode?(filter?' · example rows':' · Top 10 of 42 by execution time'):'')+(!sqlMode||filter?' ('+data.length+(filter?'/'+source().length:'')+')':'')+(filter?' /'+escapeText(filter):'');
+ const summary=sel?'<div class="summarypg"><strong>'+sel[0]+'</strong><span>'+(sqlMode?sel[7]:view==="Waits"?"inventory · blocking chain · 3 clients":view==="Indexes"?"orders · 60% index share":sel[1]+' · '+sel[2])+'</span>'+btn("inspect","Enter ↵")+'</div>':'';
+ return '<fieldset><legend>'+title+'</legend><div class="'+cl+' pgcols">'+head+'</div>'+(cells||'<div class="panelpg">No matches '+btn("back","Esc · clear")+'</div>')+other+(appearance.summary?summary:'')+'</fieldset>'
+}
+function pane(){
+ let t=overlay,content="";
+ if(t==="Details"){
+  t=sel[0];content=views[view][0].slice(1).map((a,j)=>line(a,fmt(sel[j+1]))).join("");
+  if(view==="Queries")content+='<div class="insightpg">'+sel[7]+'</div>';
+  if(view==="Waits")content+=line("Root blocker","4821 · inventory");
+  if(view==="Indexes")content+=line("Scope","orders · 12 indexes")+'<div class="insightpg">No direct split count. Review operator evidence before attributing write cost.</div>';
+  const link=view==="Queries"&&sel===sql[2]?"Waits":view==="Queries"&&sel===sql[3]||view==="Tables"&&sel[0]==="orders"?"Indexes":"Findings";
+  content+='<div class="actpg">'+btn(link,"Open "+link+" →")+btn("back","Esc Back")+'</div>';
+ }else if(t==="Collection"){
+  content=formLabels.map((a,j)=>'<label class="linepg"><span>'+a+'</span><select data-slot="'+j+'">'+options[j].map(s=>'<option '+(s===draft[j]?'selected':'')+'>'+s+'</option>').join("")+'</select></label>').join("")+'<div class="insightpg">pg_walinspect · separate operator authorization required</div><div class="actpg">'+btn("apply","Apply to demo","pgapply")+btn("back","Discard")+'</div>'
+ }else{
+  content=line("Move selection","↑ ↓ or k j")+line("Inspect / return","Enter or d / Esc")+line("Filter visible rows","/order + Enter")+line("Sort queries","c calls · m mean · e elapsed")+line("Go to view",":name or :alias + Enter")+'<div class="actpg">'+names.map((a,j)=>btn(a,":"+aliases[j]+" "+a)).join("")+'</div><div class="actpg">'+btn("back","Esc Back")+'</div>'
+ }
+ return '<fieldset><legend>'+t+'</legend><div class="panelpg">'+content+'</div></fieldset>'
+}
+function render(){
+ const commands=overlay?[["Esc","Back","back"],["?","Help","help"],["F2","Collection","settings"],[":","Go to","jump"]]:[["↑↓","Select","down"],["/","Filter","filter"],["enter","Inspect","inspect"],[":","Go to","jump"],["esc","Back","back"],["?","Help","help"],[view==="Queries"?"m":"8",view==="Queries"?"By mean":"Findings",view==="Queries"?"sort2":"Findings"],["F2","Collection","settings"]];
+ get("#pg-shortcuts").innerHTML=commands.map(([k,a,c])=>btn(c,"<b>&lt;"+k+"&gt;</b>"+a)).join("");
+ get("#pg-tabs").innerHTML=appearance.tabs?names.map((a,j)=>'<button type="button" class="cursor-interaction" data-go="'+a+'" aria-current="'+(view===a)+'"><b>'+(j+1)+'</b> '+a+'</button>').join(""):"";
+ get("#pg-prompt").hidden=!mode;
+ if(mode){get("#pg-symbol").textContent=mode;input.placeholder=mode===":"?"queries, waits, indexes, findings…":"Filter "+view.toLowerCase()}
+ work.innerHTML=overlay?pane():table();
+ get("#pg-crumbs").innerHTML='shop '+(trail.length?' › '+btn("history",trail[trail.length-1].view):'')+' › '+btn("view",view)+(overlay?" › "+overlay:"");
+ get("#pg-status").textContent="SQL "+cfg[2]+" · activity "+cfg[0]+" · rev "+revision;
+}
+function go(c){
+ if(mode&&c!=="back")mode="";
+ if(names.includes(c))jump(c);
+ else if(c==="history"&&trail.length){overlay=mode=filter="";pop()}
+ else if(c==="view")overlay=mode=filter="";
+ else if(c==="back")pop();
+ else if(c==="help")overlay=overlay==="Help"?"":"Help";
+ else if(c==="settings"){overlay=overlay==="Collection"?"":"Collection";draft=cfg.slice()}
+ else if(c==="apply"){if(draft.some((x,j)=>x!==cfg[j]))revision++;cfg=draft.slice();overlay=""}
+ else if(c==="inspect")inspect();
+ else if(c==="jump"||c==="filter"){mode=c==="jump"?":":"/";input.value=mode==="/"?filter:"";render();input.focus();input.select();return}
+ else if(c.startsWith("sort")){let k=Number(c.slice(4));desc=k===sort?!desc:k!==0;sort=k}
+ else if(c.startsWith("row")){sel=source()[Number(c.slice(3))];inspect()}
+ else if(c==="up"||c==="down"){const data=rows();sel=data[Math.max(0,Math.min(data.length-1,data.indexOf(sel)+(c==="up"?-1:1)))]}
+ render();
+ const target=overlay?work.querySelector("select,button"):work.querySelector("button.pgr[aria-pressed=true]")||get("#pg-shortcuts button");target?.focus({preventScroll:true})
+}
+root.addEventListener("click",ev=>{const b=ev.target.closest("[data-go]");if(b)go(b.dataset.go)});
+root.addEventListener("change",ev=>{if(ev.target.matches("select"))draft[Number(ev.target.dataset.slot)]=ev.target.value});
+root.addEventListener("keydown",ev=>{
+ if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+ const k=ev.key;
+ if(k==="Escape"){ev.preventDefault();go("back");return}
+ if(ev.target===input){
+  if(k!=="Enter")return;ev.preventDefault();const text=input.value.trim();
+  if(mode==="/"){filter=text;mode="";go("refresh")}
+  else{const name=text.toLowerCase().replace(/^:/,"");const dest=names.find((a,j)=>a.toLowerCase()===name||aliases[j]===name);if(dest)go(dest);else get("#pg-status").textContent="Unknown view · ? help"}
+  return
+ }
+ if(ev.target.matches("select"))return;
+ let c=({"?":"help","F2":"settings",":":"jump"})[k];
+ if(!overlay)c=c||({"ArrowDown":"down","ArrowUp":"up","j":"down","k":"up","d":"inspect","/":"filter"})[k]||(/^[1-9]$/.test(k)?names[Number(k)-1]:"");
+ if(!overlay&&view==="Queries")c=c||({c:"sort1",m:"sort2",e:"sort3"})[k];
+ if(c){ev.preventDefault();go(c)}
+});
+render();
+
+
+})();
+</script>
+</body>
+</html>
